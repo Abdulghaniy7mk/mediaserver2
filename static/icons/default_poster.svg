@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300" viewBox="0 0 200 300">
+  <rect width="200" height="300" fill="#1c2130"/>
+  <rect x="70" y="100" width="60" height="60" rx="8" fill="none" stroke="#6c63ff" stroke-width="3"/>
+  <polygon points="88,120 88,144 112,132" fill="#6c63ff"/>
+  <text x="100" y="200" text-anchor="middle" fill="#4f5870" font-family="system-ui" font-size="12">No Poster</text>
+</svg>

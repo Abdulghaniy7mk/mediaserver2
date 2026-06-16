@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Library — Media Server</title>
+<meta name="description" content="Browse your entire media library.">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="logo">
+      <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="var(--accent)" stroke-width="2">
+        <polygon points="23,7 16,12 23,17"/>
+        <rect x="1" y="5" width="15" height="14" rx="2"/>
+      </svg>
+      Media<span>Server</span>
+    </div>
+    <nav>
+      <a href="/">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+        Home
+      </a>
+      <a href="/library" class="active">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="4" height="17"/><rect x="8" y="2" width="4" height="22"/><rect x="14" y="5" width="4" height="19"/><rect x="20" y="10" width="4" height="14"/></svg>
+        Library
+      </a>
+      <a href="/library?type=movie">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M8 2v20M16 2v20M2 8h20M2 16h20"/></svg>
+        Movies
+      </a>
+      <a href="/settings">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        Settings
+      </a>
+    </nav>
+    <div class="section-label">Libraries</div>
+    <div id="sidebar-folders"></div>
+    <div style="margin-top:auto;padding:12px">
+      <form method="POST" action="/logout">
+        <button type="submit" class="btn btn-ghost btn-sm" style="width:100%">Sign out</button>
+      </form>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <div class="search-wrap">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="search-input" placeholder="Search titles…" value="{{search}}" autocomplete="off">
+    </div>
+    <div class="topbar-right">
+      <div id="scan-badge" class="scan-badge hidden">
+        <div class="spinner"></div>
+        <span class="scan-msg">Scanning…</span>
+      </div>
+      <div class="avatar" title="{{user}}">?</div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="section-title" style="margin-bottom:20px">
+      <span id="lib-title">Library</span>
+      <div style="display:flex;gap:8px">
+        <a href="/library" class="btn btn-ghost btn-sm">All</a>
+        <a href="/library?type=movie" class="btn btn-ghost btn-sm">Movies</a>
+      </div>
+    </div>
+
+    <div class="media-grid" id="lib-grid"></div>
+
+    <div id="empty-lib" class="hidden" style="text-align:center;padding:60px;color:var(--text-muted)">
+      <p style="font-size:1rem">No media found.</p>
+      <p style="margin-top:8px">Try a different search or <a href="/settings" style="color:var(--accent)">add a folder</a>.</p>
+    </div>
+  </main>
+</div>
+
+<script src="/static/app.js"></script>
+<script>
+// Sidebar folders
+fetch("/api/folders").then(r=>r.json()).then(folders=>{
+  const wrap = document.getElementById("sidebar-folders");
+  folders.forEach(f=>{
+    const a = document.createElement("a");
+    a.href = `/library?folder=${f.id}`;
+    a.className = "folder-item";
+    a.innerHTML = `<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>${f.name}</span>`;
+    wrap.appendChild(a);
+  });
+});
+
+// Load items
+const items = {{json:items}};
+const grid  = document.getElementById("lib-grid");
+const empty = document.getElementById("empty-lib");
+const title = document.getElementById("lib-title");
+
+const q = "{{search}}";
+const tp = "{{mtype}}";
+if (q) title.textContent = `Search: "${q}"`;
+else if (tp === "movie") title.textContent = "Movies";
+else title.textContent = "All Media";
+
+if (!items || !items.length) {
+  empty.classList.remove("hidden");
+} else {
+  items.forEach(m => {
+    const card = document.createElement("div");
+    card.className = "media-card";
+    card.onclick = () => location.href = `/watch?id=${m.id}`;
+    card.innerHTML = `
+      <div class="poster">
+        <img src="/poster?id=${m.id}" alt="${m.title}" loading="lazy"
+             onerror="this.parentNode.innerHTML='<div class=no-poster><svg width=36 height=36 fill=none stroke=currentColor stroke-width=1.5 viewBox=0 0 24 24><polygon points=23,7 16,12 23,17/><rect x=1 y=5 width=15 height=14 rx=2/></svg><span>No Poster</span></div>'">
+        <div class="play-overlay"><div class="play-btn">
+          <svg width="20" height="20" fill="#fff" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+        </div></div>
+      </div>
+      <div class="info">
+        <div class="title">${m.title}</div>
+        <div class="meta">${fmtSize(m.size)}</div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function fmtSize(b){
+  if(!b)return"";
+  const gb=b/1073741824;
+  if(gb>=1)return gb.toFixed(1)+" GB";
+  return(b/1048576).toFixed(0)+" MB";
+}
+
+// Avatar initial
+const uname = "{{user}}";
+document.querySelectorAll(".avatar").forEach(a=>a.textContent=(uname||"?")[0].toUpperCase());
+</script>
+</body>
+</html>

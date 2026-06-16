@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings — Media Server</title>
+<meta name="description" content="Manage media folders and server settings.">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="logo">
+      <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="var(--accent)" stroke-width="2">
+        <polygon points="23,7 16,12 23,17"/>
+        <rect x="1" y="5" width="15" height="14" rx="2"/>
+      </svg>
+      Media<span>Server</span>
+    </div>
+    <nav>
+      <a href="/">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+        Home
+      </a>
+      <a href="/library">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="4" height="17"/><rect x="8" y="2" width="4" height="22"/><rect x="14" y="5" width="4" height="19"/><rect x="20" y="10" width="4" height="14"/></svg>
+        Library
+      </a>
+      <a href="/settings" class="active">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07M4.93 4.93a10 10 0 0 0 0 14.14M8.46 8.46a5 5 0 0 0 0 7.07"/></svg>
+        Settings
+      </a>
+    </nav>
+    <div style="margin-top:auto;padding:12px">
+      <form method="POST" action="/logout">
+        <button type="submit" class="btn btn-ghost btn-sm" style="width:100%">Sign out</button>
+      </form>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <div style="font-size:1rem;font-weight:600">Settings</div>
+    <div class="topbar-right">
+      <div id="scan-badge" class="scan-badge hidden">
+        <div class="spinner"></div>
+        <span class="scan-msg">Scanning…</span>
+      </div>
+      <div class="avatar" title="{{user}}">{{raw:user_initial}}</div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Add folder panel -->
+    <div class="panel">
+      <h2 style="font-size:1rem;font-weight:600;margin-bottom:16px">Add Media Folder</h2>
+      <form id="add-folder-form">
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end">
+          <div class="form-group" style="margin:0">
+            <label for="folder-path">Folder Path</label>
+            <input class="form-input" type="text" id="folder-path" name="path"
+                   placeholder="/home/user/Movies  or  D:\Movies" required>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label for="folder-name">Display Name (optional)</label>
+            <input class="form-input" type="text" id="folder-name" name="name"
+                   placeholder="My Movies">
+          </div>
+          <button type="submit" class="btn btn-primary" style="height:42px">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add &amp; Scan
+          </button>
+        </div>
+        <p class="text-muted mt-2">Enter an absolute path to a folder on this machine or network share. All subfolders will be scanned recursively.</p>
+      </form>
+    </div>
+
+    <!-- Library actions -->
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <h2 style="font-size:1rem;font-weight:600">Media Libraries</h2>
+        <button class="btn btn-ghost btn-sm" onclick="rescanAll()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23,4 23,10 17,10"/><path d="M20.49 15A9 9 0 1 1 20 10.9"/></svg>
+          Rescan All
+        </button>
+      </div>
+
+      <div class="settings-grid" id="folders-list">
+        <!-- Injected by JS -->
+      </div>
+
+      <div id="no-folders" class="hidden" style="text-align:center;padding:24px;color:var(--text-muted)">
+        <p>No folders added yet. Add one above.</p>
+      </div>
+    </div>
+
+    <!-- Server info panel -->
+    <div class="panel">
+      <h2 style="font-size:1rem;font-weight:600;margin-bottom:16px">Server Info</h2>
+      <div style="display:grid;gap:10px;font-size:.875rem">
+        <div style="display:flex;justify-content:space-between;padding:10px;background:var(--bg-hover);border-radius:var(--radius-sm)">
+          <span style="color:var(--text-secondary)">Python Version</span>
+          <span id="py-ver">—</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:10px;background:var(--bg-hover);border-radius:var(--radius-sm)">
+          <span style="color:var(--text-secondary)">Database</span>
+          <span>SQLite (built-in)</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:10px;background:var(--bg-hover);border-radius:var(--radius-sm)">
+          <span style="color:var(--text-secondary)">Media Count</span>
+          <span id="media-count">—</span>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/static/app.js"></script>
+<script>
+// Load folders into list
+(async () => {
+  const r = await fetch("/api/folders");
+  const folders = await r.json();
+  const list   = document.getElementById("folders-list");
+  const noFold = document.getElementById("no-folders");
+
+  if (!folders.length) { noFold.classList.remove("hidden"); return; }
+
+  folders.forEach(f => {
+    const lastScan = f.last_scan
+      ? new Date(f.last_scan * 1000).toLocaleString()
+      : "Never";
+    const row = document.createElement("div");
+    row.className = "folder-row";
+    row.id = `folder-${f.id}`;
+    row.innerHTML = `
+      <div class="folder-info">
+        <div class="fname">${f.name}</div>
+        <div class="fpath">${f.path}</div>
+        <div class="fpath" style="margin-top:2px">Last scan: ${lastScan}</div>
+      </div>
+      <div class="folder-actions">
+        <button class="btn btn-ghost btn-sm" onclick="rescanFolder(${f.id})" title="Rescan">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23,4 23,10 17,10"/><path d="M20.49 15A9 9 0 1 1 20 10.9"/></svg>
+          Scan
+        </button>
+        <button class="btn btn-danger btn-sm" onclick="removeFolder(${f.id},'${f.name.replace(/'/g,"\\'")}')">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3,6 5,6 21,6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          Remove
+        </button>
+      </div>`;
+    list.appendChild(row);
+  });
+})();
+
+// Media count
+fetch("/api/library?limit=1&offset=0").then(r=>r.json()).then(items=>{
+  // items is array; we need a count from /api/library full call
+  fetch("/api/library").then(r=>r.json()).then(all=>{
+    document.getElementById("media-count").textContent = all.length + " files";
+  });
+});
+
+// User initial
+const uname = "{{user}}";
+document.querySelectorAll(".avatar").forEach(a=>a.textContent=(uname||"?")[0].toUpperCase());
+</script>
+</body>
+</html>

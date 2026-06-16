@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Account — Media Server</title>
+<meta name="description" content="Create your admin account for Media Server.">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand">
+      <div class="logo-icon">
+        <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2">
+          <polygon points="23,7 16,12 23,17"/>
+          <rect x="1" y="5" width="15" height="14" rx="2"/>
+        </svg>
+      </div>
+      <h1>Media Server</h1>
+      <p>Create your admin account to get started</p>
+    </div>
+    <form method="POST" action="/setup" autocomplete="on">
+      <div class="form-group">
+        <label for="username">Admin Username</label>
+        <input class="form-input" type="text" id="username" name="username"
+               placeholder="Choose a username" required autofocus>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input class="form-input" type="password" id="password" name="password"
+               placeholder="Choose a strong password" required>
+      </div>
+      <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;margin-top:8px">
+        Create Account &amp; Start
+      </button>
+    </form>
+  </div>
+</div>
+<script>
+const err = "{{error}}";
+if (err) {
+  const block = document.querySelector(".brand");
+  const div = document.createElement("div");
+  div.className = "error-msg";
+  div.textContent = err;
+  block.insertAdjacentElement("afterend", div);
+}
+</script>
+</body>
+</html>

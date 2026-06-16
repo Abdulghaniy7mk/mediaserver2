@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home — Media Server</title>
+<meta name="description" content="Your personal media streaming library home page.">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="var(--accent)" stroke-width="2">
+        <polygon points="23,7 16,12 23,17"/>
+        <rect x="1" y="5" width="15" height="14" rx="2"/>
+      </svg>
+      Media<span>Server</span>
+    </div>
+    <nav>
+      <a href="/" class="active">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+        Home
+      </a>
+      <a href="/library">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="4" height="17"/><rect x="8" y="2" width="4" height="22"/><rect x="14" y="5" width="4" height="19"/><rect x="20" y="10" width="4" height="14"/></svg>
+        Library
+      </a>
+      <a href="/library?type=movie">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M8 2v20M16 2v20M2 8h20M2 16h20"/></svg>
+        Movies
+      </a>
+      <a href="/settings">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07M4.93 4.93a10 10 0 0 0 0 14.14M8.46 8.46a5 5 0 0 0 0 7.07"/></svg>
+        Settings
+      </a>
+    </nav>
+
+    <div class="section-label">Libraries</div>
+    <div id="sidebar-folders">
+      <!-- Folders injected by JS -->
+    </div>
+
+    <div style="margin-top:auto;padding:12px">
+      <form method="POST" action="/logout">
+        <button type="submit" class="btn btn-ghost btn-sm" style="width:100%">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Sign out
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="search-wrap">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" id="search-input" placeholder="Search titles…" autocomplete="off">
+    </div>
+    <div class="topbar-right">
+      <!-- Scan badge -->
+      <div id="scan-badge" class="scan-badge hidden">
+        <div class="spinner"></div>
+        <span class="scan-msg">Scanning…</span>
+      </div>
+      <div class="avatar" title="{{user}}">{{raw:user_initial}}</div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="main">
+    <!-- Continue Watching -->
+    <div id="continue-section" class="hidden">
+      <div class="section-title">
+        <span>Continue Watching</span>
+      </div>
+      <div class="continue-row" id="continue-row"></div>
+    </div>
+
+    <!-- Recently Added -->
+    <div class="section-title">
+      <span>Recently Added</span>
+      <a href="/library">View all →</a>
+    </div>
+    <div class="media-grid" id="recent-grid"></div>
+
+    <div id="empty-state" class="hidden" style="text-align:center;padding:60px 20px;color:var(--text-muted)">
+      <svg width="64" height="64" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24" style="margin:0 auto 16px;opacity:.4">
+        <rect x="2" y="2" width="20" height="20" rx="2"/><path d="M8 2v20M16 2v20M2 8h20M2 16h20"/>
+      </svg>
+      <p style="font-size:1.1rem;margin-bottom:8px">Your library is empty</p>
+      <p style="margin-bottom:20px">Add a media folder to get started</p>
+      <a href="/settings" class="btn btn-primary">Add Folder</a>
+    </div>
+  </main>
+</div>
+
+<script src="/static/app.js"></script>
+<script>
+// Load sidebar folders
+(async () => {
+  const r = await fetch("/api/folders");
+  const folders = await r.json();
+  const wrap = document.getElementById("sidebar-folders");
+  folders.forEach(f => {
+    const a = document.createElement("a");
+    a.href = `/library?folder=${f.id}`;
+    a.className = "folder-item";
+    a.innerHTML = `<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>${f.name}</span>`;
+    wrap.appendChild(a);
+  });
+})();
+
+// Render recently added
+(async () => {
+  const r = await fetch("/api/recent");
+  const items = await r.json();
+  const grid = document.getElementById("recent-grid");
+  const empty = document.getElementById("empty-state");
+
+  if (!items.length) { empty.classList.remove("hidden"); return; }
+
+  items.forEach(m => {
+    grid.appendChild(makeCard(m));
+  });
+})();
+
+// Render continue watching
+(async () => {
+  const r = await fetch("/api/continue");
+  const items = await r.json();
+  if (!items.length) return;
+  document.getElementById("continue-section").classList.remove("hidden");
+  const row = document.getElementById("continue-row");
+  items.forEach(m => {
+    const pct = m.prog_duration ? (m.position / m.prog_duration) * 100 : 0;
+    const card = document.createElement("div");
+    card.className = "continue-card";
+    card.onclick = () => location.href = `/watch?id=${m.id}`;
+    card.innerHTML = `
+      <div class="thumb">
+        <img src="/poster?id=${m.id}" alt="${m.title}" loading="lazy" onerror="this.style.display='none'">
+        <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="cinfo">
+        <div class="ctitle">${m.title}</div>
+        <div class="cmeta">${fmtSize(m.size)}</div>
+      </div>`;
+    row.appendChild(card);
+  });
+})();
+
+function makeCard(m) {
+  const card = document.createElement("div");
+  card.className = "media-card";
+  card.onclick = () => location.href = `/watch?id=${m.id}`;
+  card.innerHTML = `
+    <div class="poster">
+      <img src="/poster?id=${m.id}" alt="${m.title}" loading="lazy" onerror="this.parentNode.innerHTML='<div class=no-poster><svg width=40 height=40 fill=none stroke=currentColor stroke-width=1.5 viewBox=0 0 24 24><polygon points=23,7 16,12 23,17/><rect x=1 y=5 width=15 height=14 rx=2/></svg><span>No Poster</span></div>'">
+      <div class="play-overlay"><div class="play-btn">
+        <svg width="20" height="20" fill="#fff" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+      </div></div>
+    </div>
+    <div class="info">
+      <div class="title">${m.title}</div>
+      <div class="meta">${fmtSize(m.size)}</div>
+    </div>`;
+  return card;
+}
+
+function fmtSize(b) {
+  if (!b) return "";
+  const gb = b / 1073741824;
+  if (gb >= 1) return gb.toFixed(1) + " GB";
+  return (b / 1048576).toFixed(0) + " MB";
+}
+
+// User initial for avatar
+const uname = "{{user}}";
+const initial = (uname || "?")[0].toUpperCase();
+document.querySelectorAll(".avatar").forEach(a => a.textContent = initial);
+</script>
+</body>
+</html>

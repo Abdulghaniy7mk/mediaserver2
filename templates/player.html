@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{item_title}} — Media Server</title>
+<meta name="description" content="Watch {{item_title}} in your browser.">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  /* Full-bleed player page, no sidebar */
+  body { background: #000; }
+  .player-page { display:flex; flex-direction:column; min-height:100vh; background: var(--bg-base); }
+  .player-topbar {
+    display:flex; align-items:center; gap:16px; padding:0 24px;
+    height:56px; background:var(--bg-surface); border-bottom:1px solid var(--border);
+  }
+  .player-topbar a { display:flex; align-items:center; gap:6px; color:var(--text-secondary); font-size:.85rem; }
+  .player-topbar a:hover { color:var(--text-primary); }
+  .player-topbar h1 { font-size:.95rem; font-weight:600; margin-left:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  .player-body { display:grid; grid-template-columns:1fr 300px; gap:0; flex:1; max-width:1600px; width:100%; margin:0 auto; }
+  @media(max-width:900px){ .player-body{ grid-template-columns:1fr; } }
+
+  .video-area { padding:20px; display:flex; flex-direction:column; gap:16px; }
+  #video-wrap {
+    position:relative; background:#000; border-radius:var(--radius-lg);
+    overflow:hidden; aspect-ratio:16/9; cursor:pointer;
+  }
+  #video-wrap.idle { cursor:none; }
+  #video-wrap.idle .controls-bar { opacity:0 !important; pointer-events:none; }
+  .info-panel { padding:20px 20px 20px 0; display:flex; flex-direction:column; gap:16px; }
+  @media(max-width:900px){ .info-panel{ padding:0 20px 20px; } }
+
+  /* Controls */
+  .controls-bar { position:absolute; bottom:0; left:0; right:0; padding:32px 16px 12px; opacity:0; transition:opacity .2s; background:linear-gradient(transparent,rgba(0,0,0,.88)); }
+  #video-wrap:hover .controls-bar, #video-wrap.paused .controls-bar { opacity:1; }
+  .seek-wrap { height:4px; background:rgba(255,255,255,.25); border-radius:99px; cursor:pointer; margin-bottom:10px; position:relative; transition:height .15s; }
+  .seek-wrap:hover { height:6px; }
+  #seek-fill  { height:100%; background:var(--accent); border-radius:99px; }
+  #seek-thumb { position:absolute; top:50%; width:13px; height:13px; background:#fff; border-radius:50%; transform:translate(-50%,-50%); opacity:0; transition:opacity .15s; pointer-events:none; }
+  .seek-wrap:hover #seek-thumb { opacity:1; }
+  .controls-row { display:flex; align-items:center; gap:6px; color:#fff; }
+  .ctrl-btn { background:none; border:none; color:#fff; width:36px; height:36px; border-radius:6px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background .15s,transform .15s; }
+  .ctrl-btn:hover { background:rgba(255,255,255,.15); transform:scale(1.1); }
+  .vol-wrap { display:flex; align-items:center; gap:6px; }
+  #vol-slider { width:70px; accent-color:var(--accent); cursor:pointer; }
+  #time-display { font-size:.78rem; color:rgba(255,255,255,.85); font-variant-numeric:tabular-nums; }
+  .ctrl-sep { flex:1; }
+</style>
+</head>
+<body>
+<div class="player-page">
+  <!-- Topbar -->
+  <div class="player-topbar">
+    <a href="/library">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back
+    </a>
+    <h1 id="page-title">{{item_title}}</h1>
+    <div style="margin-left:auto">
+      <div id="scan-badge" class="scan-badge hidden"><div class="spinner"></div><span class="scan-msg"></span></div>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="player-body">
+    <!-- Video area -->
+    <div class="video-area">
+      <div id="video-wrap">
+        <video id="player"
+               data-media-id="{{item_id}}"
+               data-resume-pos="{{resume_pos}}"
+               preload="metadata">
+          <source src="/stream?id={{item_id}}" type="{{item_mime}}">
+          Your browser doesn't support HTML5 video.
+        </video>
+
+        <!-- Subtitle tracks inserted dynamically -->
+
+        <!-- Controls -->
+        <div class="controls-bar" id="controls-bar">
+          <!-- Seek bar -->
+          <div class="seek-wrap" id="seek-bar">
+            <div id="seek-fill" style="width:0%"></div>
+            <div id="seek-thumb" style="left:0%"></div>
+          </div>
+          <!-- Control row -->
+          <div class="controls-row">
+            <button class="ctrl-btn" id="ctrl-play" title="Play/Pause (Space)">
+              <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+            </button>
+            <!-- Skip back 10s -->
+            <button class="ctrl-btn" onclick="document.getElementById('player').currentTime-=10" title="Rewind 10s (←)">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="1,4 1,10 7,10"/><path d="M3.51 15a9 9 0 1 0 .49-4.1"/><text x="8" y="15" font-size="7" fill="currentColor" stroke="none">10</text></svg>
+            </button>
+            <!-- Skip forward 10s -->
+            <button class="ctrl-btn" onclick="document.getElementById('player').currentTime+=10" title="Forward 10s (→)">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23,4 23,10 17,10"/><path d="M20.49 15A9 9 0 1 1 20 10.9"/><text x="8" y="15" font-size="7" fill="currentColor" stroke="none">10</text></svg>
+            </button>
+
+            <span id="time-display">0:00 / 0:00</span>
+            <div class="ctrl-sep"></div>
+
+            <!-- Volume -->
+            <div class="vol-wrap">
+              <button class="ctrl-btn" id="ctrl-vol" title="Mute (M)">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="11,5 6,9 2,9 2,15 6,15 11,19"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              </button>
+              <input type="range" id="vol-slider" min="0" max="100" value="100">
+            </div>
+
+            <!-- Fullscreen -->
+            <button class="ctrl-btn" id="ctrl-full" title="Fullscreen (F)">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info panel -->
+    <div class="info-panel">
+      <div class="panel" style="padding:20px">
+        <h2 style="font-size:1.1rem;font-weight:600;margin-bottom:12px" id="media-title">{{item_title}}</h2>
+        <p class="text-muted" id="media-meta">{{item_size}}</p>
+      </div>
+
+      <!-- Subtitle selector -->
+      <div class="panel" style="padding:20px" id="sub-panel">
+        <div style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px">Subtitles</div>
+        <select class="sub-select" id="sub-select">
+          <option value="off">Off</option>
+          <!-- Options injected by JS -->
+        </select>
+      </div>
+
+      <!-- Audio Track selector -->
+      <div class="panel" style="padding:20px" id="audio-panel">
+        <div style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px">Audio Track</div>
+        <select class="sub-select" id="audio-select">
+          <option value="default">Default (Embedded)</option>
+          <!-- Options injected by JS -->
+        </select>
+        <!-- Honest Warning Banner -->
+        <div id="audio-warning" class="warning-banner hidden" style="margin-top:10px; font-size:0.75rem; color:#ff6b6b; background:rgba(255,107,107,0.1); padding:8px; border-radius:4px; border:1px solid rgba(255,107,107,0.2); line-height:1.4;">
+          Browser playback does not support embedded audio track switching. These tracks are listed for information/transcoding reference only.
+        </div>
+      </div>
+
+      <!-- Speed selector -->
+      <div class="panel" style="padding:20px">
+        <div style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px">Playback Speed</div>
+        <select class="sub-select" id="speed-select">
+          <option value="0.5">0.5×</option>
+          <option value="0.75">0.75×</option>
+          <option value="1" selected>1× (Normal)</option>
+          <option value="1.25">1.25×</option>
+          <option value="1.5">1.5×</option>
+          <option value="1.75">1.75×</option>
+          <option value="2">2×</option>
+        </select>
+      </div>
+
+      <!-- Keyboard shortcuts hint -->
+      <div class="panel" style="padding:16px;font-size:.78rem;color:var(--text-muted);line-height:1.8">
+        <div style="font-weight:600;color:var(--text-secondary);margin-bottom:8px">Keyboard Shortcuts</div>
+        <div><kbd style="background:var(--bg-hover);padding:1px 5px;border-radius:3px">Space</kbd> Play / Pause</div>
+        <div><kbd style="background:var(--bg-hover);padding:1px 5px;border-radius:3px">← →</kbd> Seek 10s</div>
+        <div><kbd style="background:var(--bg-hover);padding:1px 5px;border-radius:3px">↑ ↓</kbd> Volume</div>
+        <div><kbd style="background:var(--bg-hover);padding:1px 5px;border-radius:3px">F</kbd> Fullscreen</div>
+        <div><kbd style="background:var(--bg-hover);padding:1px 5px;border-radius:3px">M</kbd> Mute</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Expose data globals for app.js
+window.subtitles = {{json:subtitles}};
+window.audioTracks = {{json:audio_tracks}};
+</script>
+<script src="/static/app.js"></script>
+</body>
+</html>
